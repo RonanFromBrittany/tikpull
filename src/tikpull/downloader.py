@@ -1,3 +1,4 @@
+import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -8,6 +9,29 @@ import yt_dlp
 from .models import DownloadRequest, DownloadResult
 
 TIKWM_API = "https://www.tikwm.com/api/"
+
+
+def _has_video_stream(path: Path) -> bool:
+    """Return True if the media file at `path` actually contains a video stream.
+
+    yt-dlp's pre-download format metadata (info["vcodec"]) isn't always
+    trustworthy — some platforms mislabel formats, and an ffmpeg merge can
+    silently drop the video track without raising an error. This runs
+    ffmpeg with no output file, which just prints stream info ("Video: ...",
+    "Audio: ...") to stderr before erroring out — a standard ffprobe-less
+    way to inspect a file's actual contents.
+    """
+    try:
+        proc = subprocess.run(
+            [imageio_ffmpeg.get_ffmpeg_exe(), "-i", str(path)],
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        # Don't block a possibly-legitimate download on a probe failure.
+        return True
+    return "Video:" in proc.stderr
 
 
 def _build_ydl_opts(request: DownloadRequest) -> dict:
@@ -72,30 +96,39 @@ def _download_with_ytdlp(request: DownloadRequest) -> DownloadResult:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(request.url, download=True)
             filename = ydl.prepare_filename(info)
+            output_path = Path(filename).with_suffix(".mp4")
 
-            if info.get("vcodec") == "none":
-                # The format selector ("bestvideo+bestaudio/best") fell back
-                # to an audio-only format because no video format was
-                # extracted at all. This happens when a platform (mainly
-                # Instagram) refuses to serve full video data to an
-                # anonymous/rate-limited request — yt-dlp doesn't treat it
-                # as an error, so without this check we'd silently hand
+            # First check: yt-dlp's own metadata for the selected format.
+            audio_only = info.get("vcodec") == "none"
+
+            # Second check: the actual file that landed on disk. Metadata
+            # can lie (mislabeled formats, or an ffmpeg merge that silently
+            # drops the video track), so this is the real safety net.
+            candidate_path = output_path if output_path.exists() else Path(filename)
+            if not audio_only and candidate_path.exists():
+                audio_only = not _has_video_stream(candidate_path)
+
+            if audio_only:
+                # This happens when a platform (mainly Instagram) refuses to
+                # serve full video data to the request — yt-dlp doesn't treat
+                # it as an error, so without this check we'd silently hand
                 # back an audio-only file labelled as a successful video
                 # download. Clean up that file and fail loudly instead.
-                for candidate in {Path(filename), Path(filename).with_suffix(".mp4")}:
+                for candidate in {Path(filename), output_path}:
                     candidate.unlink(missing_ok=True)
                 return DownloadResult(
                     url=request.url,
                     success=False,
                     error=(
                         "Only audio was available for this URL (no video stream "
-                        "found). This usually means the site is refusing "
-                        "anonymous requests for this content. Set a cookies "
-                        "file from a logged-in session in Settings and retry."
+                        "in the downloaded file). This usually means the site is "
+                        "refusing full access to this content. If a cookies file "
+                        "is already set in Settings, it may be expired or "
+                        "insufficient — re-export it from a logged-in browser "
+                        "session and try again."
                     ),
                 )
 
-            output_path = Path(filename).with_suffix(".mp4")
             return DownloadResult(url=request.url, success=True, output_path=output_path)
     except yt_dlp.utils.DownloadError as exc:
         return DownloadResult(url=request.url, success=False, error=str(exc))
