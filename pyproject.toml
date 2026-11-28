@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 tikpull = "tikpull.cli:main"
+tikpull-favorites = "tikpull.favorites:main"
 tikpull-web = "tikpull.web.server:main"
 tikpull-desktop = "tikpull.desktop:main"
 
@@ -28,6 +29,9 @@ dev = [
 ]
 desktop = [
     "pywebview>=5.0",
+]
+browser = [
+    "playwright>=1.40",
 ]
 
 [build-system]

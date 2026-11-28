@@ -77,6 +77,28 @@ Lines starting with `#` are ignored. After each successful download, the
 corresponding line is automatically commented out so you can safely resume
 an interrupted batch.
 
+### Download your TikTok Favorites
+
+The optional `tikpull-favorites` command opens a separate Chromium profile so
+you can sign in to your own TikTok account and manually open its Favorites page:
+
+```bash
+pip install "tikpull[browser]"
+playwright install chromium
+tikpull-favorites
+```
+
+Once you press Enter in the terminal, tikpull collects video links from the
+open page (scrolling to load more) and downloads them to the configured output
+directory. Use `-o DIR` to choose another destination.
+
+The browser profile is kept locally in `~/.config/tikpull/tiktok-browser-profile`
+so you do not have to sign in each time. tikpull does not handle your password;
+temporary TikTok cookies used by the downloader are deleted when the command
+finishes. Only use this with your own account and content you have the right
+to download. TikTok can change its page structure, which may affect link
+collection.
+
 ## Web interface
 
 ```bash
