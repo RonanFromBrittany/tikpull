@@ -11,18 +11,27 @@ from tikpull.favorites import (
 
 
 def test_normalize_video_url_filters_unrelated_links():
-    assert _normalize_video_url(
-        "/@creator/video/123?lang=en",
-        "https://www.tiktok.com/@me/favorites",
-    ) == "https://www.tiktok.com/@creator/video/123"
-    assert _normalize_video_url(
-        "https://example.com/@creator/video/123",
-        "https://www.tiktok.com/@me/favorites",
-    ) is None
-    assert _normalize_video_url(
-        "https://www.tiktok.com/@creator/photo/123",
-        "https://www.tiktok.com/@me/favorites",
-    ) is None
+    assert (
+        _normalize_video_url(
+            "/@creator/video/123?lang=en",
+            "https://www.tiktok.com/@me/favorites",
+        )
+        == "https://www.tiktok.com/@creator/video/123"
+    )
+    assert (
+        _normalize_video_url(
+            "https://example.com/@creator/video/123",
+            "https://www.tiktok.com/@me/favorites",
+        )
+        is None
+    )
+    assert (
+        _normalize_video_url(
+            "https://www.tiktok.com/@creator/photo/123",
+            "https://www.tiktok.com/@me/favorites",
+        )
+        is None
+    )
 
 
 def test_collect_video_urls_scrolls_and_deduplicates():

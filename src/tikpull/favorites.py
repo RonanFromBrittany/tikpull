@@ -116,7 +116,7 @@ def main(argv: list[str] | None = None) -> None:
         from playwright.sync_api import sync_playwright
     except ImportError as exc:
         raise SystemExit(
-            'This command requires the browser extra. Install it with '
+            "This command requires the browser extra. Install it with "
             '`pip install "tikpull[browser]"` and run `playwright install chromium`.'
         ) from exc
 
