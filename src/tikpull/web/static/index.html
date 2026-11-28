@@ -215,6 +215,16 @@
     }
 
     .clear-btn:hover { background: var(--border); color: var(--text); }
+
+    .favorites-help, #favorites-status {
+      color: var(--text-muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+
+    .favorites-help { margin-bottom: 1rem; }
+    .favorites-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+    #favorites-status { margin-top: 0.8rem; min-height: 1.3em; }
   </style>
 </head>
 <body>
@@ -235,6 +245,26 @@
       <button id="single-btn" onclick="downloadSingle()">Download</button>
     </div>
     <div class="progress-list" id="single-progress"></div>
+  </div>
+
+  <!-- TikTok Favorites download -->
+  <div class="card">
+    <h2>TikTok Favorites</h2>
+    <p class="favorites-help">
+      Open a local TikTok browser, sign in, and navigate to your Favorites.
+      Return here and start the download.
+    </p>
+    <div class="favorites-actions">
+      <button id="favorites-connect-btn" onclick="connectTikTok()">Connect to TikTok</button>
+      <button id="favorites-download-btn" hidden disabled onclick="downloadFavorites()">
+        Download Favorites
+      </button>
+      <button id="favorites-cancel-btn" class="clear-btn" hidden onclick="cancelFavorites()">
+        Cancel
+      </button>
+    </div>
+    <p id="favorites-status" role="status" aria-live="polite"></p>
+    <div class="progress-list" id="favorites-progress"></div>
   </div>
 
   <!-- Batch download from file -->
@@ -264,6 +294,7 @@
 
 <script>
   let selectedFile = null;
+  let favoritesReady = false;
 
   // Drag & drop handlers
   const dropZone = document.getElementById('drop-zone');
@@ -366,6 +397,126 @@
           refreshHistory();
         }
       }
+    }
+  }
+
+  async function responseError(resp) {
+    const body = await resp.json().catch(() => ({}));
+    return body.detail || `Request failed (${resp.status})`;
+  }
+
+  async function connectTikTok() {
+    const connectBtn = document.getElementById('favorites-connect-btn');
+    const downloadBtn = document.getElementById('favorites-download-btn');
+    const cancelBtn = document.getElementById('favorites-cancel-btn');
+    const status = document.getElementById('favorites-status');
+    connectBtn.disabled = true;
+    status.textContent = 'Opening a TikTok browser…';
+
+    try {
+      const resp = await fetch('/api/favorites/start', { method: 'POST' });
+      if (!resp.ok) throw new Error(await responseError(resp));
+      favoritesReady = true;
+      connectBtn.hidden = true;
+      downloadBtn.hidden = false;
+      downloadBtn.disabled = false;
+      cancelBtn.hidden = false;
+      status.textContent =
+        'In the browser, sign in and open Favorites. Then return here and click Download Favorites.';
+    } catch (error) {
+      status.textContent = `Could not open TikTok: ${error.message}`;
+      connectBtn.disabled = false;
+    }
+  }
+
+  async function downloadFavorites() {
+    if (!favoritesReady) return;
+    const downloadBtn = document.getElementById('favorites-download-btn');
+    const cancelBtn = document.getElementById('favorites-cancel-btn');
+    const status = document.getElementById('favorites-status');
+    const progressContainer = document.getElementById('favorites-progress');
+    const items = {};
+    let failed = false;
+    downloadBtn.disabled = true;
+    progressContainer.innerHTML = '';
+    status.textContent = 'Collecting video links from the open page…';
+
+    try {
+      const resp = await fetch('/api/favorites/download', { method: 'POST' });
+      if (!resp.ok) throw new Error(await responseError(resp));
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const parts = buffer.split('\n\n');
+        buffer = parts.pop();
+
+        for (const part of parts) {
+          if (!part.startsWith('data:')) continue;
+          const evt = JSON.parse(part.slice(5).trim());
+          if (evt.type === 'start') {
+            status.textContent = `${evt.total} video(s) found. Downloading…`;
+          } else if (evt.type === 'progress') {
+            const item = makeItem(evt.url);
+            items[evt.idx] = item;
+            progressContainer.appendChild(item);
+          } else if (evt.type === 'result') {
+            const item = items[evt.idx];
+            if (item) {
+              const detail = evt.success
+                ? evt.output_path?.split('/').pop()
+                : evt.error?.slice(0, 60);
+              updateItem(item, evt.success, detail);
+            }
+            if (!evt.success) failed = true;
+            refreshHistory();
+          } else if (evt.type === 'error') {
+            status.textContent = evt.message;
+          } else if (evt.type === 'cancelled') {
+            status.textContent = 'Favorites download cancelled.';
+          } else if (evt.type === 'done') {
+            status.textContent = failed
+              ? 'Download finished with errors.'
+              : 'Favorites download complete.';
+          }
+        }
+      }
+    } catch (error) {
+      status.textContent = `Favorites download failed: ${error.message}`;
+    } finally {
+      favoritesReady = false;
+      downloadBtn.hidden = true;
+      cancelBtn.hidden = true;
+      const connectBtn = document.getElementById('favorites-connect-btn');
+      connectBtn.hidden = false;
+      connectBtn.disabled = false;
+      refreshHistory();
+    }
+  }
+
+  async function cancelFavorites() {
+    const status = document.getElementById('favorites-status');
+    const cancelBtn = document.getElementById('favorites-cancel-btn');
+    cancelBtn.disabled = true;
+    try {
+      const resp = await fetch('/api/favorites/cancel', { method: 'POST' });
+      if (!resp.ok) throw new Error(await responseError(resp));
+      status.textContent = 'Cancelling TikTok session…';
+      if (document.getElementById('favorites-download-btn').hidden) {
+        favoritesReady = false;
+        cancelBtn.hidden = true;
+        const connectBtn = document.getElementById('favorites-connect-btn');
+        connectBtn.hidden = false;
+        connectBtn.disabled = false;
+        status.textContent = 'TikTok session cancelled.';
+      }
+    } catch (error) {
+      status.textContent = `Could not cancel: ${error.message}`;
+      cancelBtn.disabled = false;
     }
   }
 

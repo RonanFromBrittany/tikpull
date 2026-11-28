@@ -1,11 +1,11 @@
 # Build tikpull.exe for Windows with PyInstaller.
 #
 # Run this on Windows, from the project root, inside a venv with the
-# desktop extras installed:
+# desktop and browser extras installed:
 #
 #   python -m venv .venv
 #   .venv\Scripts\activate
-#   pip install -e ".[desktop]" pyinstaller
+#   pip install -e ".[desktop,browser]" pyinstaller
 #   powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 #
 # Produces dist\tikpull\tikpull.exe. packaging\windows\installer.iss then
@@ -18,6 +18,9 @@ Set-Location (Join-Path $PSScriptRoot "..\..")
 
 Remove-Item -Recurse -Force build, dist, tikpull.spec -ErrorAction SilentlyContinue
 
+$env:PLAYWRIGHT_BROWSERS_PATH = "0"
+python -m playwright install chromium
+
 pyinstaller `
   --name tikpull `
   --windowed `
@@ -27,6 +30,7 @@ pyinstaller `
   --collect-all uvicorn `
   --collect-all fastapi `
   --collect-all imageio_ffmpeg `
+  --collect-all playwright `
   --noconfirm `
   src\tikpull\desktop.py
 

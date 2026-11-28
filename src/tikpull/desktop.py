@@ -4,9 +4,9 @@ Runs the FastAPI web server in a background thread and displays it inside a
 native window (via pywebview), so tikpull behaves like a regular desktop app
 instead of requiring a terminal + browser tab.
 
-Requires the `desktop` extra:
+Requires the `desktop` and `browser` extras:
 
-    pip install "tikpull[desktop]"
+    pip install "tikpull[desktop,browser]"
 """
 
 from __future__ import annotations

@@ -113,13 +113,19 @@ Opens a local web server at `http://127.0.0.1:8080` with:
 - Settings page to configure output directory and default URL file
 - A button to open the downloads folder directly from the interface
 
+The **TikTok Favorites** card opens a separate browser window for signing in.
+Install the `browser` extra and Chromium first, as shown above, when using the
+Python/web installation. The macOS and Windows desktop installers bundle
+Chromium.
+
 ## Desktop app
 
 tikpull can also run in a native window instead of a browser tab, using
 [pywebview](https://pywebview.flowrl.com/).
 
 ```bash
-pip install "tikpull[desktop]"
+pip install "tikpull[desktop,browser]"
+python -m playwright install chromium
 tikpull-desktop
 ```
 
@@ -136,7 +142,8 @@ Run this on a Mac:
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -e ".[desktop]" pyinstaller
+pip install -e ".[desktop,browser]" pyinstaller
+PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install chromium
 bash packaging/macos/build.sh
 ```
 
@@ -153,7 +160,7 @@ installed:
 ```powershell
 python -m venv .venv
 .venv\Scripts\activate
-pip install -e ".[desktop]" pyinstaller
+pip install -e ".[desktop,browser]" pyinstaller
 powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1
 iscc packaging\windows\installer.iss
 ```

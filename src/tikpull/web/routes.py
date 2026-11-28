@@ -16,6 +16,14 @@ from tikpull.downloader import download_video
 from tikpull.models import DownloadRequest
 
 from .database import clear_history, get_history, record_download
+from .favorites_session import (
+    FavoritesBrowserError,
+    FavoritesSessionBusy,
+    begin_download,
+    cancel_session,
+    start_browser_session,
+    stream_session,
+)
 
 router = APIRouter()
 
@@ -195,6 +203,45 @@ async def download_batch_file(file: UploadFile = File(...)):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+@router.post("/favorites/start")
+async def start_favorites():
+    """Open a local TikTok browser session for the Favorites page."""
+    try:
+        await start_browser_session()
+    except FavoritesSessionBusy as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FavoritesBrowserError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    return {"status": "ready"}
+
+
+@router.post("/favorites/download")
+async def download_favorites():
+    """Collect video links from the open Favorites page and download them."""
+    try:
+        session = begin_download()
+    except FavoritesSessionBusy as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except FavoritesBrowserError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    return StreamingResponse(
+        stream_session(session),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+@router.post("/favorites/cancel")
+async def cancel_favorites():
+    """Close the active browser session or stop a Favorites download."""
+    try:
+        cancel_session()
+    except FavoritesSessionBusy as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    return {"status": "cancelling"}
 
 
 # --- Config routes ---

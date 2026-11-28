@@ -2,11 +2,11 @@
 # Build tikpull.app + tikpull.dmg for macOS with PyInstaller.
 #
 # Run this ON A MAC, from the project root, inside a venv that has the
-# desktop extras installed:
+# desktop and browser extras installed:
 #
 #   python3 -m venv .venv
 #   source .venv/bin/activate
-#   pip install -e ".[desktop]" pyinstaller
+#   pip install -e ".[desktop,browser]" pyinstaller
 #   bash packaging/macos/build.sh
 #
 # Produces dist/tikpull.app and dist/tikpull.dmg. Double-click the .dmg,
@@ -22,6 +22,8 @@ cd "$(dirname "$0")/../.."
 
 rm -rf build dist tikpull.spec
 
+PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install chromium
+
 pyinstaller \
   --name tikpull \
   --windowed \
@@ -32,6 +34,7 @@ pyinstaller \
   --collect-all uvicorn \
   --collect-all fastapi \
   --collect-all imageio_ffmpeg \
+  --collect-all playwright \
   --noconfirm \
   src/tikpull/desktop.py
 

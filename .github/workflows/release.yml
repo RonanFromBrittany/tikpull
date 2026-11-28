@@ -32,7 +32,7 @@ jobs:
         run: |
           python3 -m venv .venv
           source .venv/bin/activate
-          pip install -e ".[desktop]" pyinstaller
+          pip install -e ".[desktop,browser]" pyinstaller
 
       - name: Build .app and .dmg
         run: |
@@ -59,7 +59,7 @@ jobs:
         run: |
           python -m venv .venv
           .venv\Scripts\Activate.ps1
-          pip install -e ".[desktop]" pyinstaller
+          pip install -e ".[desktop,browser]" pyinstaller
 
       - name: Build tikpull.exe
         shell: pwsh
