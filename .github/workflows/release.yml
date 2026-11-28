@@ -103,3 +103,4 @@ jobs:
             artifacts/tikpull-macos/tikpull.dmg
             artifacts/tikpull-windows/tikpull-setup.exe
           generate_release_notes: true
+          previous_tag: ${{ github.ref_name == 'v0.5.2' && 'v0.4.0' || '' }}
