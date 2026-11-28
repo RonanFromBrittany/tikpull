@@ -48,8 +48,11 @@ def _configure_bundled_browser() -> None:
     if not getattr(sys, "frozen", False):
         return
 
-    bundle_root = Path(sys._MEIPASS)
-    browser_dir = bundle_root / "playwright-browsers"
+    executable = Path(sys.executable).resolve()
+    if sys.platform == "darwin":
+        browser_dir = executable.parent.parent / "Resources" / "playwright-browsers"
+    else:
+        browser_dir = executable.parent / "playwright-browsers"
     if not browser_dir.is_dir():
         raise FavoritesBrowserError("The bundled Chromium browser files are missing.")
     os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(browser_dir)

@@ -37,9 +37,12 @@ pyinstaller \
   --collect-all fastapi \
   --collect-all imageio_ffmpeg \
   --collect-all playwright \
-  --add-data "$BROWSER_DIR:playwright-browsers" \
   --noconfirm \
   src/tikpull/desktop.py
+
+mkdir -p dist/tikpull.app/Contents/Resources
+cp -R "$BROWSER_DIR" dist/tikpull.app/Contents/Resources/playwright-browsers
+codesign --force --sign - --timestamp=none dist/tikpull.app
 
 echo
 echo "App built. Packaging into a .dmg..."

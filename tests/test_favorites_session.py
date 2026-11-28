@@ -70,10 +70,12 @@ def test_browser_session_downloads_links_with_temporary_cookies(tmp_path, monkey
 
 
 def test_configure_bundled_browser_uses_packaged_browser_directory(tmp_path, monkeypatch):
-    browser_dir = tmp_path / "playwright-browsers"
-    browser_dir.mkdir()
+    executable = tmp_path / "tikpull.app" / "Contents" / "MacOS" / "tikpull"
+    browser_dir = tmp_path / "tikpull.app" / "Contents" / "Resources" / "playwright-browsers"
+    browser_dir.mkdir(parents=True)
     monkeypatch.setattr(favorites_session.sys, "frozen", True, raising=False)
-    monkeypatch.setattr(favorites_session.sys, "_MEIPASS", str(tmp_path), raising=False)
+    monkeypatch.setattr(favorites_session.sys, "platform", "darwin")
+    monkeypatch.setattr(favorites_session.sys, "executable", str(executable))
     monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", "")
 
     favorites_session._configure_bundled_browser()

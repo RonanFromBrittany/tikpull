@@ -24,7 +24,7 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title="tikpull",
         description="TikTok, YouTube, and Instagram video downloader",
-        version="0.5.1",
+        version="0.5.2",
         lifespan=lifespan,
         docs_url="/api/docs",
         redoc_url=None,

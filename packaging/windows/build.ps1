@@ -33,9 +33,10 @@ pyinstaller `
   --collect-all fastapi `
   --collect-all imageio_ffmpeg `
   --collect-all playwright `
-  --add-data "$browserDir;playwright-browsers" `
   --noconfirm `
   src\tikpull\desktop.py
+
+Copy-Item -Recurse -Force $browserDir (Join-Path $PWD "dist\tikpull\playwright-browsers")
 
 Write-Host ""
 Write-Host "Done. dist\tikpull\tikpull.exe is ready."
