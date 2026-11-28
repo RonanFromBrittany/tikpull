@@ -49,7 +49,7 @@ def _configure_bundled_browser() -> None:
         return
 
     bundle_root = Path(sys._MEIPASS)
-    browser_dir = bundle_root / "playwright" / "driver" / "package" / ".local-browsers"
+    browser_dir = bundle_root / "playwright-browsers"
     if not browser_dir.is_dir():
         raise FavoritesBrowserError("The bundled Chromium browser files are missing.")
     os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(browser_dir)

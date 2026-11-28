@@ -69,6 +69,18 @@ def test_browser_session_downloads_links_with_temporary_cookies(tmp_path, monkey
     assert not cookies_paths[0].exists()
 
 
+def test_configure_bundled_browser_uses_packaged_browser_directory(tmp_path, monkeypatch):
+    browser_dir = tmp_path / "playwright-browsers"
+    browser_dir.mkdir()
+    monkeypatch.setattr(favorites_session.sys, "frozen", True, raising=False)
+    monkeypatch.setattr(favorites_session.sys, "_MEIPASS", str(tmp_path), raising=False)
+    monkeypatch.setenv("PLAYWRIGHT_BROWSERS_PATH", "")
+
+    favorites_session._configure_bundled_browser()
+
+    assert favorites_session.os.environ["PLAYWRIGHT_BROWSERS_PATH"] == str(browser_dir)
+
+
 def test_favorites_routes_start_download_and_cancel(monkeypatch):
     from fastapi import FastAPI
 

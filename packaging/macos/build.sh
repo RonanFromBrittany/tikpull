@@ -22,7 +22,9 @@ cd "$(dirname "$0")/../.."
 
 rm -rf build dist tikpull.spec
 
-PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install chromium
+BROWSER_DIR="$PWD/build/playwright-browsers"
+mkdir -p "$BROWSER_DIR"
+PLAYWRIGHT_BROWSERS_PATH="$BROWSER_DIR" python -m playwright install chromium
 
 pyinstaller \
   --name tikpull \
@@ -35,6 +37,7 @@ pyinstaller \
   --collect-all fastapi \
   --collect-all imageio_ffmpeg \
   --collect-all playwright \
+  --add-data "$BROWSER_DIR:playwright-browsers" \
   --noconfirm \
   src/tikpull/desktop.py
 

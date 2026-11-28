@@ -18,7 +18,9 @@ Set-Location (Join-Path $PSScriptRoot "..\..")
 
 Remove-Item -Recurse -Force build, dist, tikpull.spec -ErrorAction SilentlyContinue
 
-$env:PLAYWRIGHT_BROWSERS_PATH = "0"
+$browserDir = Join-Path $PWD "build\playwright-browsers"
+New-Item -ItemType Directory -Force -Path $browserDir | Out-Null
+$env:PLAYWRIGHT_BROWSERS_PATH = $browserDir
 python -m playwright install chromium
 
 pyinstaller `
@@ -31,6 +33,7 @@ pyinstaller `
   --collect-all fastapi `
   --collect-all imageio_ffmpeg `
   --collect-all playwright `
+  --add-data "$browserDir;playwright-browsers" `
   --noconfirm `
   src\tikpull\desktop.py
 

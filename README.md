@@ -143,7 +143,6 @@ Run this on a Mac:
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[desktop,browser]" pyinstaller
-PLAYWRIGHT_BROWSERS_PATH=0 python -m playwright install chromium
 bash packaging/macos/build.sh
 ```
 
